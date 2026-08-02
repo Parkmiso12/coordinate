@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>좌표평면과 그래프 문제 풀기 — 매쓰톡</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&family=Noto+Sans+KR:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink-deep:#07222c;
+    --tide-teal:#155b64;
+    --tide-glow:#4fd8c4;
+    --algae-warn:#e2543a;
+    --correct:#3ddc94;
+    --foam:#eaf6f2;
+    --foam-dim:#b7cfcb;
+    --sand:#d9b26a;
+    --line:rgba(234,246,242,0.16);
+    --card:rgba(234,246,242,0.045);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:'Noto Sans KR', sans-serif;
+    color:var(--foam);
+    background:
+      radial-gradient(ellipse 70% 55% at 85% 6%, rgba(79,216,196,0.13), transparent 60%),
+      radial-gradient(ellipse 55% 45% at 10% 98%, rgba(226,84,58,0.09), transparent 60%),
+      linear-gradient(180deg, #051820, #072832 55%, #0a2c37);
+    min-height:100vh;
+    display:flex; flex-direction:column;
+    overflow-x:hidden;
+  }
+
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:20px 5vw;
+    position:sticky; top:0; z-index:10;
+    background:rgba(7,34,44,0.72);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);
+  }
+  .navbtn{
+    width:42px; height:42px; border-radius:50%;
+    border:1px solid var(--line);
+    background:rgba(234,246,242,0.04);
+    color:var(--foam);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; font-size:18px;
+    transition:border-color .2s, background .2s, opacity .2s;
+    flex-shrink:0;
+  }
+  .navbtn:hover{border-color:var(--tide-glow); background:rgba(79,216,196,0.1);}
+  .navbtn.disabled{opacity:.3; cursor:not-allowed; pointer-events:none;}
+  .track{
+    flex:1; margin:0 20px; display:flex; align-items:center; gap:8px; justify-content:center;
+    font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--foam-dim);
+  }
+  .dots{display:flex; gap:6px;}
+  .dot{width:7px; height:7px; border-radius:50%; background:rgba(234,246,242,0.2); transition:background .3s, transform .3s;}
+  .dot.active{background:var(--tide-glow); transform:scale(1.3);}
+  .dot.done{background:var(--sand);}
+
+  .stage{flex:1; display:flex; justify-content:center; padding:6vh 6vw 10vh;}
+  .slide{width:100%; max-width:760px; display:none; animation:fadeIn .35s ease;}
+  .slide.active{display:block;}
+  @keyframes fadeIn{ from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);} }
+
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace; font-size:12.5px;
+    letter-spacing:.16em; text-transform:uppercase; color:var(--tide-glow);
+    display:flex; align-items:center; gap:10px; margin-bottom:14px;
+  }
+  .eyebrow::before{content:""; width:22px; height:1px; background:var(--tide-glow); display:inline-block;}
+  h2{font-family:'Noto Serif KR',serif; font-weight:900; font-size:clamp(24px,3.2vw,36px); line-height:1.35;}
+
+  .law-card{
+    margin-top:20px; background:var(--card); border:1px solid var(--line); border-radius:10px;
+    padding:22px 26px;
+  }
+  .law-card .ltitle{font-size:15px; color:var(--sand); font-weight:700; margin-bottom:10px;}
+  .law-card .formula{font-family:'JetBrains Mono',monospace; font-size:20px; color:var(--foam); font-weight:700;}
+  .law-card .example{margin-top:10px; font-size:14px; color:var(--foam-dim); line-height:1.6;}
+  .law-card .example b{color:var(--tide-glow); font-family:'JetBrains Mono',monospace;}
+  .law-grid{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:8px;}
+
+  .quad-graphic{margin-top:8px;}
+
+  .qcard{
+    margin-top:26px; background:var(--card); border:1px solid var(--line); border-radius:10px;
+    padding:22px 24px;
+  }
+  .qcard .qnum{font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--sand); margin-bottom:8px;}
+  .qcard .qtext{font-family:'Noto Sans KR',sans-serif; font-size:16.5px; font-weight:700; color:var(--foam); line-height:1.5;}
+  .options{margin-top:16px; display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .opt{
+    font-family:'JetBrains Mono',monospace; font-size:14.5px;
+    background:rgba(234,246,242,0.03); border:1px solid var(--line); border-radius:8px;
+    padding:12px 14px; text-align:left; color:var(--foam); cursor:pointer;
+    transition:border-color .2s, background .2s;
+  }
+  .opt:hover:not(.locked){border-color:var(--tide-glow);}
+  .opt.correct{border-color:var(--correct); background:rgba(61,220,148,0.14); color:var(--correct);}
+  .opt.incorrect{border-color:var(--algae-warn); background:rgba(226,84,58,0.14); color:var(--algae-warn);}
+  .opt.locked{cursor:default;}
+  .explain{
+    margin-top:14px; font-size:13.5px; line-height:1.7; color:var(--foam-dim);
+    border-left:2px solid var(--tide-glow); padding:8px 14px; display:none;
+  }
+  .explain.show{display:block;}
+
+  .end-wrap{text-align:center; padding-top:6vh;}
+  .end-wrap .badge{
+    width:66px; height:66px; border-radius:50%; margin:0 auto 22px;
+    border:1px solid var(--correct); display:flex; align-items:center; justify-content:center;
+    font-size:28px; color:var(--correct);
+  }
+  .end-wrap h2{margin-top:0;}
+  .end-wrap p{margin-top:12px; color:var(--foam-dim); font-size:15px;}
+  .end-actions{margin-top:40px; display:flex; flex-direction:column; gap:12px; max-width:420px; margin-left:auto; margin-right:auto;}
+  .end-btn{
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    padding:15px 20px; border-radius:8px; text-decoration:none; color:var(--foam);
+    font-size:15px; font-weight:500; border:1px solid var(--line);
+    background:rgba(234,246,242,0.03); transition:all .2s;
+  }
+  .end-btn.primary{border-color:rgba(79,216,196,0.5); background:rgba(79,216,196,0.09); color:var(--tide-glow); font-weight:700;}
+  .end-btn:hover{transform:translateY(-2px); border-color:var(--sand);}
+  .end-btn.primary:hover{border-color:var(--tide-glow);}
+
+  @media (max-width:600px){
+    .options{grid-template-columns:1fr;}
+    .law-grid{grid-template-columns:1fr;}
+    .topbar{padding:16px 4vw;}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <button class="navbtn" id="backBtn" aria-label="이전">←</button>
+  <div class="track">
+    <span id="slideLabel">1 / 7</span>
+    <div class="dots" id="dots"></div>
+  </div>
+  <button class="navbtn" id="nextBtn" aria-label="다음">→</button>
+</div>
+
+<div class="stage">
+
+  <!-- SLIDE 0 : 개념 설명 -->
+  <section class="slide" data-index="0">
+    <div class="eyebrow">개념 · 중1 좌표평면과 그래프</div>
+    <h2>데이터를 점으로 읽는 법,<br>좌표평면의 기초</h2>
+    <div class="law-grid">
+      <div class="law-card">
+        <div class="ltitle">① 순서쌍</div>
+        <div class="formula">A(x, y)</div>
+        <div class="example">점의 위치를 x좌표, y좌표 순서로 나타낸 것. 예: <b>A(3, 2)</b></div>
+      </div>
+      <div class="law-card">
+        <div class="ltitle">② 좌표평면</div>
+        <div class="formula">x축 · y축 · 원점 O(0,0)</div>
+        <div class="example">가로축(x축)과 세로축(y축)이 만나는 점이 원점입니다.</div>
+      </div>
+      <div class="law-card">
+        <div class="ltitle">③ 사분면</div>
+        <div class="quad-graphic">
+          <svg viewBox="0 0 200 200" width="100%" style="max-width:220px;">
+            <line x1="10" y1="100" x2="190" y2="100" stroke="#b7cfcb" stroke-width="1" opacity="0.4"/>
+            <line x1="100" y1="10" x2="100" y2="190" stroke="#b7cfcb" stroke-width="1" opacity="0.4"/>
+            <text x="150" y="55" fill="#4fd8c4" font-family="JetBrains Mono" font-size="12">제1(+,+)</text>
+            <text x="30" y="55" fill="#4fd8c4" font-family="JetBrains Mono" font-size="12">제2(-,+)</text>
+            <text x="30" y="150" fill="#4fd8c4" font-family="JetBrains Mono" font-size="12">제3(-,-)</text>
+            <text x="140" y="150" fill="#4fd8c4" font-family="JetBrains Mono" font-size="12">제4(+,-)</text>
+          </svg>
+        </div>
+        <div class="example">좌표평면은 네 부분(사분면)으로 나뉘며, x·y 부호로 구분합니다.</div>
+      </div>
+      <div class="law-card">
+        <div class="ltitle">④ 정비례와 반비례</div>
+        <div class="formula">y = ax (정비례)  ·  y = a/x (반비례)</div>
+        <div class="example">정비례 그래프는 <b>원점을 지나는 직선</b>, 반비례 그래프는 <b>원점을 지나지 않는 곡선</b>입니다.</div>
+      </div>
+    </div>
+    <p style="margin-top:22px; font-size:14px; color:var(--foam-dim); line-height:1.7;">앞서 본 산점도와 추세선도 결국 좌표평면 위의 점들입니다. 이 개념들을 익히면 데이터를 그래프로 읽는 힘이 생깁니다.</p>
+  </section>
+
+  <!-- SLIDE 1 : 순서쌍/좌표읽기 -->
+  <section class="slide" data-index="1">
+    <div class="eyebrow">기본 문제 · 순서쌍과 좌표 읽기</div>
+    <h2>점의 좌표를 정확히 읽어보세요</h2>
+    <div id="q-1-0" class="qcard"></div>
+    <div id="q-1-1" class="qcard"></div>
+    <div id="q-1-2" class="qcard"></div>
+  </section>
+
+  <!-- SLIDE 2 : 사분면 판별 -->
+  <section class="slide" data-index="2">
+    <div class="eyebrow">기본 문제 · 사분면 판별</div>
+    <h2>점이 어느 사분면에 있는지 찾아보세요</h2>
+    <div id="q-2-0" class="qcard"></div>
+    <div id="q-2-1" class="qcard"></div>
+    <div id="q-2-2" class="qcard"></div>
+  </section>
+
+  <!-- SLIDE 3 : 정비례 -->
+  <section class="slide" data-index="3">
+    <div class="eyebrow">기본 문제 · 정비례 관계</div>
+    <h2>y = ax 그래프와 식을 다뤄보세요</h2>
+    <div id="q-3-0" class="qcard"></div>
+    <div id="q-3-1" class="qcard"></div>
+    <div id="q-3-2" class="qcard"></div>
+  </section>
+
+  <!-- SLIDE 4 : 반비례 -->
+  <section class="slide" data-index="4">
+    <div class="eyebrow">기본 문제 · 반비례 관계</div>
+    <h2>y = a/x 그래프와 식을 다뤄보세요</h2>
+    <div id="q-4-0" class="qcard"></div>
+    <div id="q-4-1" class="qcard"></div>
+    <div id="q-4-2" class="qcard"></div>
+  </section>
+
+  <!-- SLIDE 5 : 심화문제 -->
+  <section class="slide" data-index="5">
+    <div class="eyebrow">심화 문제 · 종합</div>
+    <h2>대칭이동과 그래프의 교점까지</h2>
+    <div id="q-5-0" class="qcard"></div>
+    <div id="q-5-1" class="qcard"></div>
+    <div id="q-5-2" class="qcard"></div>
+    <div id="q-5-3" class="qcard"></div>
+  </section>
+
+  <!-- SLIDE 6 : 완료 -->
+  <section class="slide" data-index="6">
+    <div class="end-wrap">
+      <div class="badge">✓</div>
+      <h2>좌표평면과 그래프 문제를<br>모두 풀었어요</h2>
+      <p>산점도와 추세선을 읽는 기초 체력을 다졌습니다.</p>
+      <div class="end-actions">
+        <a class="end-btn primary" href="https://canva.link/dcgnawi154yudpf" target="_blank" rel="noopener noreferrer">PPT 보기 →</a>
+        <a class="end-btn" href="exponent_quiz.html">다른 문제 풀기 · 지수 법칙 →</a>
+        <a class="end-btn" href="mathtalk_hub.html">홈으로 돌아가기</a>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const QUESTIONS = {
+  1: [
+    { q: "x좌표가 3, y좌표가 -2인 점의 좌표는?", options: ["(3, -2)","(-2, 3)","(3, 2)","(-3, -2)"], correct: 0, explain: "순서쌍은 (x좌표, y좌표) 순서로 씁니다." },
+    { q: "좌표평면에서 원점의 좌표는?", options: ["(1, 1)","(0, 0)","(0, 1)","(1, 0)"], correct: 1, explain: "원점은 x축과 y축이 만나는 점으로 좌표는 (0,0) 입니다." },
+    { q: "점 P(-4, 5)의 y좌표는?", options: ["-4","-5","4","5"], correct: 3, explain: "순서쌍 (x, y)에서 두 번째 값이 y좌표이므로 5입니다." }
+  ],
+  2: [
+    { q: "점 (2, -3)은 어느 사분면 위에 있는가?", options: ["제1사분면","제2사분면","제3사분면","제4사분면"], correct: 3, explain: "x>0, y<0 이면 제4사분면입니다." },
+    { q: "점 (-5, -1)은 어느 사분면 위에 있는가?", options: ["제1사분면","제2사분면","제3사분면","제4사분면"], correct: 2, explain: "x<0, y<0 이면 제3사분면입니다." },
+    { q: "점 (0, 4)는 어디에 있는가?", options: ["제1사분면","제2사분면","어느 사분면에도 속하지 않는다","제4사분면"], correct: 2, explain: "x좌표가 0이면 y축 위의 점으로, 어느 사분면에도 속하지 않습니다." }
+  ],
+  3: [
+    { q: "y = 3x 그래프가 지나는 점은?", options: ["(1, 3)","(3, 1)","(0, 3)","(1, -3)"], correct: 0, explain: "x=1일 때 y=3×1=3 이므로 (1,3)이 성립합니다." },
+    { q: "y가 x에 정비례하고 x=2일 때 y=6이다. 이 관계식은?", options: ["y = 3x","y = x + 4","y = 6x","y = 2x"], correct: 0, explain: "y=ax에 대입하면 6=a×2 이므로 a=3, 즉 y=3x 입니다." },
+    { q: "정비례 관계 y=ax (a>0) 그래프의 모양은?", options: ["원점을 지나며 오른쪽 위로 향하는 직선","원점을 지나지 않는 직선","원점을 지나는 곡선(쌍곡선)","x축에 평행한 직선"], correct: 0, explain: "a>0인 정비례 그래프는 원점을 지나고 오른쪽 위로 향하는 직선입니다." }
+  ],
+  4: [
+    { q: "y가 x에 반비례하고 x=2일 때 y=6이다. 이 관계식은?", options: ["y = 12/x","y = 3x","y = x + 4","y = 6/x"], correct: 0, explain: "y=a/x에 대입하면 6=a/2 이므로 a=12, 즉 y=12/x 입니다." },
+    { q: "y = 8/x 그래프가 지나는 점은?", options: ["(2, 6)","(2, 4)","(4, 4)","(1, 4)"], correct: 1, explain: "x=2일 때 y=8/2=4 이므로 (2,4)가 성립합니다." },
+    { q: "반비례 관계 y=a/x (a>0)의 그래프 모양은?", options: ["원점을 지나지 않는 한 쌍의 매끄러운 곡선","원점을 지나는 직선","원점을 지나는 포물선","x축에 평행한 직선"], correct: 0, explain: "반비례 그래프는 원점을 지나지 않는 한 쌍의 매끄러운 곡선(쌍곡선)입니다." }
+  ],
+  5: [
+    { q: "점 A(3, -2)를 x축에 대해 대칭이동한 점의 좌표는?", options: ["(3, 2)","(-3, -2)","(-3, 2)","(3, -2)"], correct: 0, explain: "x축 대칭이동은 y좌표의 부호만 바뀝니다: (3, -2) → (3, 2)" },
+    { q: "점 B(-4, 5)를 y축에 대해 대칭이동한 점의 좌표는?", options: ["(-4, -5)","(4, -5)","(4, 5)","(-4, 5)"], correct: 2, explain: "y축 대칭이동은 x좌표의 부호만 바뀝니다: (-4, 5) → (4, 5)" },
+    { q: "y=x와 y=4/x 그래프가 x>0에서 만나는 점의 좌표는?", options: ["(4, 1)","(1, 4)","(2, 4)","(2, 2)"], correct: 3, explain: "x=4/x → x²=4 → x=2(x>0). 이때 y=x=2 이므로 (2,2)" },
+    { q: "정비례 관계 y=ax의 그래프가 점 (-2, 6)을 지날 때 a의 값은?", options: ["3","-3","12","-12"], correct: 1, explain: "6=a×(-2) 이므로 a=-3 입니다." }
+  ]
+};
+
+const TOTAL_SLIDES = 7;
+let current = 0;
+const answered = {};
+const requiredCount = { 0:0, 1:3, 2:3, 3:3, 4:3, 5:4, 6:0 };
+Object.keys(requiredCount).forEach(k => answered[k]=0);
+
+function buildQuizCards(){
+  Object.keys(QUESTIONS).forEach(slideIdx => {
+    QUESTIONS[slideIdx].forEach((qd, qi) => {
+      const el = document.getElementById(`q-${slideIdx}-${qi}`);
+      if(!el) return;
+      el.innerHTML = `
+        <div class="qnum">문제 ${qi+1}</div>
+        <div class="qtext">${qd.q}</div>
+        <div class="options">
+          ${qd.options.map((opt,oi)=>`<button class="opt" data-oi="${oi}">${opt}</button>`).join('')}
+        </div>
+        <div class="explain">${qd.explain}</div>
+      `;
+      const btns = el.querySelectorAll('.opt');
+      const explainEl = el.querySelector('.explain');
+      btns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          if(el.dataset.locked) return;
+          el.dataset.locked = "1";
+          const oi = parseInt(btn.dataset.oi);
+          btns.forEach(b=>b.classList.add('locked'));
+          if(oi === qd.correct){
+            btn.classList.add('correct');
+          } else {
+            btn.classList.add('incorrect');
+            btns[qd.correct].classList.add('correct');
+          }
+          explainEl.classList.add('show');
+          answered[slideIdx] = (answered[slideIdx]||0) + 1;
+          updateNextState();
+        });
+      });
+    });
+  });
+}
+
+function updateDots(){
+  const dotsWrap = document.getElementById('dots');
+  dotsWrap.innerHTML = '';
+  for(let i=0;i<TOTAL_SLIDES;i++){
+    const d = document.createElement('div');
+    d.className = 'dot' + (i===current ? ' active' : (i<current ? ' done':''));
+    dotsWrap.appendChild(d);
+  }
+}
+
+function updateNextState(){
+  const nextBtn = document.getElementById('nextBtn');
+  const need = requiredCount[current] || 0;
+  const have = answered[current] || 0;
+  if(current === TOTAL_SLIDES-1){
+    nextBtn.classList.add('disabled');
+  } else if(have < need){
+    nextBtn.classList.add('disabled');
+  } else {
+    nextBtn.classList.remove('disabled');
+  }
+  document.getElementById('backBtn').classList.remove('disabled');
+}
+
+function showSlide(i){
+  document.querySelectorAll('.slide').forEach(s => {
+    s.classList.toggle('active', parseInt(s.dataset.index) === i);
+  });
+  document.getElementById('slideLabel').textContent = `${i+1} / ${TOTAL_SLIDES}`;
+  updateDots();
+  updateNextState();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+document.getElementById('backBtn').addEventListener('click', () => {
+  if(current === 0){
+    window.location.href = 'mathtalk_hub.html';
+    return;
+  }
+  current--;
+  showSlide(current);
+});
+
+document.getElementById('nextBtn').addEventListener('click', () => {
+  const nextBtn = document.getElementById('nextBtn');
+  if(nextBtn.classList.contains('disabled')) return;
+  if(current < TOTAL_SLIDES-1){
+    current++;
+    showSlide(current);
+  }
+});
+
+buildQuizCards();
+showSlide(0);
+</script>
+
+</body>
+</html>
